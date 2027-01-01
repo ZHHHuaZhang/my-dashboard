@@ -335,6 +335,36 @@
             </div>
         </div>
 
+        <!-- CORE PASSIVE INCOME METRICS -->
+        <div class="glass-card rounded-2xl p-5 sm:p-6 mb-8 relative overflow-hidden">
+            <div class="flex items-center gap-2 mb-4 pb-3 border-b border-slate-800/40">
+                <i class="fa-solid fa-chart-simple text-sky-400"></i>
+                <h3 class="text-sm font-bold text-slate-200">被动收入 · 核心指标</h3>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                <div class="bg-slate-950/40 border border-slate-900/60 rounded-xl px-3 py-3.5 text-center">
+                    <div class="text-[10px] text-slate-400 leading-tight">💰 预计年度被动收入</div>
+                    <div id="metric-annual" class="text-xl sm:text-2xl font-extrabold text-emerald-400 font-mono mt-1.5">¥0.00</div>
+                </div>
+                <div class="bg-slate-950/40 border border-slate-900/60 rounded-xl px-3 py-3.5 text-center">
+                    <div class="text-[10px] text-slate-400 leading-tight">📅 预计月均被动收入</div>
+                    <div id="metric-monthly" class="text-lg sm:text-xl font-extrabold text-sky-400 font-mono mt-1.5">¥0.00</div>
+                </div>
+                <div class="bg-slate-950/40 border border-slate-900/60 rounded-xl px-3 py-3.5 text-center">
+                    <div class="text-[10px] text-slate-400 leading-tight">☀️ 预计每日被动收入</div>
+                    <div id="metric-daily" class="text-lg sm:text-xl font-extrabold text-amber-400 font-mono mt-1.5">¥0.00</div>
+                </div>
+                <div class="bg-slate-950/40 border border-slate-900/60 rounded-xl px-3 py-3.5 text-center">
+                    <div class="text-[10px] text-slate-400 leading-tight">⏰ 预计每小时被动收入</div>
+                    <div id="metric-hourly" class="text-lg sm:text-xl font-extrabold text-indigo-400 font-mono mt-1.5">¥0.00</div>
+                </div>
+                <div class="bg-slate-950/40 border border-slate-900/60 rounded-xl px-3 py-3.5 text-center">
+                    <div class="text-[10px] text-slate-400 leading-tight">😴 每晚睡眠8小时预计收入</div>
+                    <div id="metric-sleep" class="text-lg sm:text-xl font-extrabold text-emerald-400 font-mono mt-1.5">¥0.00</div>
+                </div>
+            </div>
+        </div>
+
         <!-- ASSETS MANAGER & MILESTONES -->
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
             <!-- Left 2 Cols: Tables with Asset Selector tabs -->
@@ -1953,6 +1983,16 @@
             document.getElementById("header-stock-dividend").innerText = "¥" + totalStockDividend.toLocaleString('zh-CN', {maximumFractionDigits: 0});
             document.getElementById("header-fund-dividend").innerText = "¥" + totalFundDividend.toLocaleString('zh-CN', {maximumFractionDigits: 0});
             document.getElementById("header-mm-dividend").innerText = "¥" + totalMMDividend.toLocaleString('zh-CN', {maximumFractionDigits: 0});
+
+            // Update core passive income metrics
+            const fmtMoney = v => "¥" + Number(v || 0).toLocaleString('zh-CN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            const dailyIncome = totalAnnualDividend / 365;
+            const hourlyIncome = dailyIncome / 24;
+            document.getElementById("metric-annual").innerText = fmtMoney(totalAnnualDividend);
+            document.getElementById("metric-monthly").innerText = fmtMoney(totalAnnualDividend / 12);
+            document.getElementById("metric-daily").innerText = fmtMoney(dailyIncome);
+            document.getElementById("metric-hourly").innerText = fmtMoney(hourlyIncome);
+            document.getElementById("metric-sleep").innerText = fmtMoney(hourlyIncome * 8);
 
             // Absolute freedom days
             document.getElementById("freedom-days").innerText = freedomDaysValue.toFixed(1) + " 天";

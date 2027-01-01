@@ -90,7 +90,116 @@
             border-color: rgba(56, 189, 248, 0.3);
             color: #38bdf8;
         }
+
+        /* ============ 日间模式 (Light Theme) ============ */
+        html[data-theme="light"] body {
+            background: radial-gradient(circle at top right, #e0f2fe 0%, #f8fafc 55%, #eef2ff 100%);
+            color: #0f172a;
+        }
+        html[data-theme="light"] ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.04); }
+        html[data-theme="light"] ::-webkit-scrollbar-thumb { background: rgba(15, 23, 42, 0.18); }
+        html[data-theme="light"] ::-webkit-scrollbar-thumb:hover { background: rgba(15, 23, 42, 0.3); }
+
+        html[data-theme="light"] .glass-card {
+            background: rgba(255, 255, 255, 0.82);
+            border-color: rgba(15, 23, 42, 0.08);
+            box-shadow: 0 10px 30px -12px rgba(15, 23, 42, 0.18);
+        }
+        html[data-theme="light"] .glass-input {
+            background: #ffffff;
+            border-color: #cbd5e1;
+            color: #0f172a;
+        }
+        html[data-theme="light"] .glass-input:focus {
+            border-color: #0284c7;
+            box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12);
+        }
+        html[data-theme="light"] h1.bg-clip-text {
+            background-image: linear-gradient(to right, #0284c7, #4f46e5, #059669) !important;
+        }
+
+        /* 文本颜色 */
+        html[data-theme="light"] .text-slate-100 { color: #0f172a; }
+        html[data-theme="light"] .text-slate-200 { color: #1e293b; }
+        html[data-theme="light"] .text-slate-300 { color: #334155; }
+        html[data-theme="light"] .text-slate-400 { color: #64748b; }
+        html[data-theme="light"] .text-slate-500 { color: #64748b; }
+        html[data-theme="light"] .text-white:not(button):not(button *):not(.keep-white) { color: #0f172a; }
+        html[data-theme="light"] .hover\:text-white:hover { color: #0f172a; }
+        html[data-theme="light"] .hover\:text-slate-200:hover { color: #0f172a; }
+        html[data-theme="light"] .hover\:text-slate-300:hover { color: #334155; }
+        html[data-theme="light"] .text-sky-400,
+        html[data-theme="light"] .hover\:text-sky-400:hover { color: #0284c7; }
+        html[data-theme="light"] .text-sky-300 { color: #0369a1; }
+        html[data-theme="light"] .text-indigo-400 { color: #4f46e5; }
+        html[data-theme="light"] .text-emerald-400 { color: #059669; }
+        html[data-theme="light"] .text-emerald-300 { color: #047857; }
+        html[data-theme="light"] .text-amber-400 { color: #d97706; }
+        html[data-theme="light"] .text-rose-400,
+        html[data-theme="light"] .hover\:text-rose-400:hover { color: #e11d48; }
+        html[data-theme="light"] .hover\:text-rose-300:hover { color: #be123c; }
+        html[data-theme="light"] .hover\:text-sky-300:hover { color: #0369a1; }
+        html[data-theme="light"] .text-red-400,
+        html[data-theme="light"] .hover\:text-red-300:hover { color: #dc2626; }
+
+        /* 背景颜色 */
+        html[data-theme="light"] .bg-slate-950\/90 { background-color: rgba(255, 255, 255, 0.95); }
+        html[data-theme="light"] .bg-slate-950\/80 { background-color: rgba(15, 23, 42, 0.35); }
+        html[data-theme="light"] .bg-slate-950\/60 { background-color: rgba(255, 255, 255, 0.9); }
+        html[data-theme="light"] .bg-slate-950\/40 { background-color: rgba(248, 250, 252, 0.75); }
+        html[data-theme="light"] .bg-slate-950\/30 { background-color: rgba(248, 250, 252, 0.7); }
+        html[data-theme="light"] .bg-slate-950\/20 { background-color: rgba(248, 250, 252, 0.6); }
+        html[data-theme="light"] .bg-slate-900\/80 { background-color: rgba(255, 255, 255, 0.9); }
+        html[data-theme="light"] .bg-slate-900\/40 { background-color: rgba(241, 245, 249, 0.9); }
+        html[data-theme="light"] .bg-slate-900 { background-color: #f1f5f9; }
+        html[data-theme="light"] .bg-slate-800 { background-color: #e2e8f0; }
+        html[data-theme="light"] .bg-slate-700\/30 { background-color: rgba(100, 116, 139, 0.12); }
+        html[data-theme="light"] .hover\:bg-slate-800:hover { background-color: #e2e8f0; }
+        html[data-theme="light"] .hover\:bg-slate-800\/10:hover { background-color: rgba(15, 23, 42, 0.04); }
+        html[data-theme="light"] .hover\:bg-slate-800\/30:hover { background-color: rgba(15, 23, 42, 0.06); }
+        html[data-theme="light"] .hover\:bg-rose-950\/20:hover { background-color: rgba(254, 226, 226, 0.8); }
+
+        /* 边框颜色 */
+        html[data-theme="light"] .border-slate-800,
+        html[data-theme="light"] .border-slate-800\/80 { border-color: #cbd5e1; }
+        html[data-theme="light"] .border-slate-800\/40,
+        html[data-theme="light"] .border-slate-800\/50,
+        html[data-theme="light"] .border-slate-800\/60 { border-color: rgba(203, 213, 225, 0.6); }
+        html[data-theme="light"] .border-slate-900,
+        html[data-theme="light"] .border-slate-900\/60 { border-color: #e2e8f0; }
+        html[data-theme="light"] .border-slate-600\/30 { border-color: #cbd5e1; }
+        html[data-theme="light"] .hover\:border-rose-900\/30:hover { border-color: rgba(244, 63, 94, 0.35); }
+        html[data-theme="light"] .divide-slate-800\/20 > :not([hidden]) ~ :not([hidden]) { border-color: rgba(15, 23, 42, 0.08); }
+
+        /* 组件状态 */
+        html[data-theme="light"] .tab-active {
+            color: #0284c7;
+            border-bottom-color: #0284c7 !important;
+            background-color: rgba(2, 132, 199, 0.06);
+        }
+        html[data-theme="light"] .asset-tab-active {
+            background-color: rgba(2, 132, 199, 0.12);
+            border-color: rgba(2, 132, 199, 0.3);
+            color: #0284c7;
+        }
+        html[data-theme="light"] .milestone-active {
+            border-color: rgba(5, 150, 105, 0.35) !important;
+            background: linear-gradient(135deg, rgba(5, 150, 105, 0.10) 0%, rgba(255, 255, 255, 0.85) 100%) !important;
+            box-shadow: 0 4px 20px rgba(5, 150, 105, 0.10);
+        }
+        html[data-theme="light"] svg circle[stroke="rgba(255,255,255,0.02)"] {
+            stroke: rgba(15, 23, 42, 0.08);
+        }
     </style>
+    <script>
+        (function () {
+            try {
+                document.documentElement.setAttribute('data-theme', localStorage.getItem('dividend_freedom_theme') === 'light' ? 'light' : 'dark');
+            } catch (e) {
+                document.documentElement.setAttribute('data-theme', 'dark');
+            }
+        })();
+    </script>
 </head>
 <body class="text-slate-100 min-h-screen pb-12">
 
@@ -103,7 +212,7 @@
             <div>
                 <div class="flex items-center gap-3">
                     <div class="p-2.5 bg-gradient-to-tr from-sky-500 to-indigo-600 rounded-xl shadow-lg">
-                        <i class="fa-solid fa-money-bill-trend-up text-xl text-white"></i>
+                        <i class="fa-solid fa-money-bill-trend-up text-xl text-white keep-white"></i>
                     </div>
                     <div>
                         <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight bg-gradient-to-r from-sky-400 via-indigo-300 to-emerald-400 bg-clip-text text-transparent">
@@ -120,6 +229,10 @@
                     <span id="target-title-display" class="text-xs font-bold text-sky-400">¥50,000 / 年被动收入</span>
                 </div>
                 <div class="flex gap-1.5 sm:gap-2">
+                    <button onclick="toggleTheme()" id="theme-toggle-btn" class="px-2.5 sm:px-3.5 py-2 bg-slate-900/80 hover:bg-slate-800 border border-slate-800 rounded-xl text-[11px] sm:text-xs font-semibold text-slate-300 transition-all flex items-center gap-1.5" title="切换日间 / 夜间模式">
+                        <i id="theme-toggle-icon" class="fa-solid fa-sun text-amber-400"></i>
+                        <span id="theme-toggle-label" class="hidden sm:inline">日间模式</span>
+                    </button>
                     <button onclick="openTargetModal()" class="px-3 sm:px-4.5 py-2 bg-slate-900/80 hover:bg-slate-800 border border-slate-800 rounded-xl text-[11px] sm:text-xs font-semibold transition-all flex items-center gap-1 sm:gap-1.5">
                         <i class="fa-solid fa-sliders text-sky-400"></i> <span class="hidden xs:inline sm:inline">自定义目标</span>
                     </button>
@@ -926,6 +1039,119 @@
             }, 3000);
         }
 
+        // ===================== 日间 / 夜间主题 =====================
+        const THEME_STORAGE_KEY = "dividend_freedom_theme";
+
+        function getTheme() {
+            try {
+                return localStorage.getItem(THEME_STORAGE_KEY) === "light" ? "light" : "dark";
+            } catch (e) {
+                return "dark";
+            }
+        }
+
+        function getChartPalette() {
+            const light = (document.documentElement.getAttribute("data-theme") || "dark") === "light";
+            if (light) {
+                return {
+                    tick: "#475569",
+                    grid: "rgba(100,116,139,0.15)",
+                    gridSoft: "rgba(100,116,139,0.10)",
+                    legend: "#475569",
+                    line: "#0284c7",
+                    lineFill: "rgba(2,132,199,0.12)",
+                    target: "#059669",
+                    targetFill: "rgba(5,150,105,0.08)",
+                    assetLine: "#0284c7",
+                    posBar: "rgba(5,150,105,0.65)",
+                    posBorder: "#059669",
+                    negBar: "rgba(225,29,72,0.65)",
+                    negBorder: "#e11d48"
+                };
+            }
+            return {
+                tick: "#64748b",
+                grid: "rgba(148,163,184,0.08)",
+                gridSoft: "rgba(255,255,255,0.02)",
+                legend: "#94a3b8",
+                line: "#38bdf8",
+                lineFill: "rgba(56,189,248,0.12)",
+                target: "#10b981",
+                targetFill: "rgba(16,185,129,0.08)",
+                assetLine: "#38bdf8",
+                posBar: "rgba(16,185,129,0.65)",
+                posBorder: "#10b981",
+                negBar: "rgba(244,63,94,0.65)",
+                negBorder: "#f43f5e"
+            };
+        }
+
+        function applyChartTheme() {
+            if (typeof Chart === "undefined") return;
+            const p = getChartPalette();
+            if (growthChartInstance) {
+                const ds = growthChartInstance.data.datasets[0];
+                ds.borderColor = p.line;
+                ds.backgroundColor = p.lineFill;
+                const sc = growthChartInstance.options.scales;
+                sc.x.ticks.color = p.tick;
+                sc.x.grid.color = p.grid;
+                sc.y.ticks.color = p.tick;
+                sc.y.grid.color = p.grid;
+                growthChartInstance.update();
+            }
+            if (growthMonthlyInstance) {
+                const ds = growthMonthlyInstance.data.datasets[0];
+                const deltas = ds.data.map(Number);
+                ds.backgroundColor = deltas.map(d => d >= 0 ? p.posBar : p.negBar);
+                ds.borderColor = deltas.map(d => d >= 0 ? p.posBorder : p.negBorder);
+                const sc = growthMonthlyInstance.options.scales;
+                sc.x.ticks.color = p.tick;
+                sc.y.ticks.color = p.tick;
+                sc.y.grid.color = p.grid;
+                growthMonthlyInstance.update();
+            }
+            if (compoundChartInstance) {
+                const sets = compoundChartInstance.data.datasets;
+                if (sets[0]) {
+                    sets[0].borderColor = p.target;
+                    sets[0].backgroundColor = p.targetFill;
+                    sets[0].pointBackgroundColor = p.target;
+                }
+                if (sets[1]) {
+                    sets[1].borderColor = p.assetLine;
+                    sets[1].backgroundColor = p.lineFill;
+                    sets[1].pointBackgroundColor = p.assetLine;
+                }
+                const sc = compoundChartInstance.options.scales;
+                sc.x.grid.color = p.gridSoft;
+                sc.x.ticks.color = p.tick;
+                sc.y.grid.color = p.grid;
+                sc.y.ticks.color = p.target;
+                sc.y1.ticks.color = p.assetLine;
+                const legend = compoundChartInstance.options.plugins.legend;
+                if (legend && legend.labels) legend.labels.color = p.legend;
+                compoundChartInstance.update();
+            }
+        }
+
+        function applyTheme(theme) {
+            const next = theme === "light" ? "light" : "dark";
+            document.documentElement.setAttribute("data-theme", next);
+            try {
+                localStorage.setItem(THEME_STORAGE_KEY, next);
+            } catch (e) { }
+            const icon = document.getElementById("theme-toggle-icon");
+            const label = document.getElementById("theme-toggle-label");
+            if (icon) icon.className = next === "light" ? "fa-solid fa-moon text-indigo-400" : "fa-solid fa-sun text-amber-400";
+            if (label) label.innerText = next === "light" ? "夜间模式" : "日间模式";
+            applyChartTheme();
+        }
+
+        function toggleTheme() {
+            applyTheme(getTheme() === "light" ? "dark" : "light");
+        }
+
         // State Save and Load
         function loadState() {
             const saved = localStorage.getItem("dividend_freedom_state_v5_gitee");
@@ -1277,9 +1503,10 @@
             setEl('growth-buy', fmt(buyContrib));
             setEl('growth-div', fmt(divContrib));
 
+            const palette = getChartPalette();
             const data = {
                 labels,
-                datasets: [{ label: '预计年分红(元)', data: totals, borderColor: '#38bdf8', backgroundColor: 'rgba(56,189,248,0.12)', fill: true, tension: 0.3, pointRadius: 2, borderWidth: 2 }]
+                datasets: [{ label: '预计年分红(元)', data: totals, borderColor: palette.line, backgroundColor: palette.lineFill, fill: true, tension: 0.3, pointRadius: 2, borderWidth: 2 }]
             };
             if (growthChartInstance) {
                 growthChartInstance.data = data;
@@ -1291,8 +1518,8 @@
                         responsive: true, maintainAspectRatio: false,
                         plugins: { legend: { display: false } },
                         scales: {
-                            x: { ticks: { maxTicksLimit: 8, color: '#64748b', font: { size: 10 } }, grid: { color: 'rgba(148,163,184,0.08)' } },
-                            y: { ticks: { color: '#64748b', font: { size: 10 }, callback: v => v >= 10000 ? (v / 10000) + '万' : v }, grid: { color: 'rgba(148,163,184,0.08)' } }
+                            x: { ticks: { maxTicksLimit: 8, color: palette.tick, font: { size: 10 } }, grid: { color: palette.grid } },
+                            y: { ticks: { color: palette.tick, font: { size: 10 }, callback: v => v >= 10000 ? (v / 10000) + '万' : v }, grid: { color: palette.grid } }
                         }
                     }
                 });
@@ -1307,8 +1534,8 @@
                     datasets: [{
                         label: '当月新增(元)',
                         data: deltas,
-                        backgroundColor: deltas.map(d => d >= 0 ? 'rgba(16,185,129,0.65)' : 'rgba(244,63,94,0.65)'),
-                        borderColor: deltas.map(d => d >= 0 ? '#10b981' : '#f43f5e'),
+                        backgroundColor: deltas.map(d => d >= 0 ? palette.posBar : palette.negBar),
+                        borderColor: deltas.map(d => d >= 0 ? palette.posBorder : palette.negBorder),
                         borderWidth: 1,
                         borderRadius: 3
                     }]
@@ -1326,8 +1553,8 @@
                                 tooltip: { callbacks: { label: c => (c.parsed.y >= 0 ? '+' : '') + '¥' + Number(c.parsed.y).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) } }
                             },
                             scales: {
-                                x: { ticks: { maxTicksLimit: 8, color: '#64748b', font: { size: 10 } }, grid: { display: false } },
-                                y: { ticks: { color: '#64748b', font: { size: 10 }, callback: v => v >= 10000 ? (v / 10000) + '万' : v }, grid: { color: 'rgba(148,163,184,0.08)' } }
+                                x: { ticks: { maxTicksLimit: 8, color: palette.tick, font: { size: 10 } }, grid: { display: false } },
+                                y: { ticks: { color: palette.tick, font: { size: 10 }, callback: v => v >= 10000 ? (v / 10000) + '万' : v }, grid: { color: palette.grid } }
                             }
                         }
                     });
@@ -2011,6 +2238,7 @@
             document.getElementById("annual-reinvest-buying").innerText = "¥" + (reinvestBuyingPower || currentDividend).toLocaleString('zh-CN', {maximumFractionDigits: 0});
 
             const ctx = document.getElementById('compoundChart').getContext('2d');
+            const palette = getChartPalette();
             
             if (compoundChartInstance) {
                 compoundChartInstance.data.labels = chartLabels;
@@ -2026,21 +2254,21 @@
                             {
                                 label: '预计年总收益额 (元)',
                                 data: chartDividendData,
-                                borderColor: '#10b981',
-                                backgroundColor: 'rgba(16, 185, 129, 0.08)',
+                                borderColor: palette.target,
+                                backgroundColor: palette.targetFill,
                                 borderWidth: 3,
-                                pointBackgroundColor: '#10b981',
+                                pointBackgroundColor: palette.target,
                                 tension: 0.3,
                                 yAxisID: 'y'
                             },
                             {
                                 label: '预计总资产市值 (元)',
                                 data: chartAssetData,
-                                borderColor: '#38bdf8',
-                                backgroundColor: 'rgba(56, 189, 248, 0.03)',
+                                borderColor: palette.assetLine,
+                                backgroundColor: palette.lineFill,
                                 borderWidth: 1.5,
                                 borderDash: [5, 5],
-                                pointBackgroundColor: '#38bdf8',
+                                pointBackgroundColor: palette.assetLine,
                                 tension: 0.3,
                                 yAxisID: 'y1',
                                 hidden: true
@@ -2053,27 +2281,27 @@
                         plugins: {
                             legend: {
                                 display: true,
-                                labels: { color: '#94a3b8', font: { size: 10 } }
+                                labels: { color: palette.legend, font: { size: 10 } }
                             }
                         },
                         scales: {
                             x: {
-                                grid: { color: 'rgba(255,255,255,0.02)' },
-                                ticks: { color: '#64748b' }
+                                grid: { color: palette.gridSoft },
+                                ticks: { color: palette.tick }
                             },
                             y: {
                                 type: 'linear',
                                 display: true,
                                 position: 'left',
-                                grid: { color: 'rgba(255,255,255,0.04)' },
-                                ticks: { color: '#10b981', callback: value => '¥' + value.toLocaleString() }
+                                grid: { color: palette.grid },
+                                ticks: { color: palette.target, callback: value => '¥' + value.toLocaleString() }
                             },
                             y1: {
                                 type: 'linear',
                                 display: false,
                                 position: 'right',
                                 grid: { drawOnChartArea: false },
-                                ticks: { color: '#38bdf8', callback: value => '¥' + value.toLocaleString() }
+                                ticks: { color: palette.assetLine, callback: value => '¥' + value.toLocaleString() }
                             }
                         }
                     }
@@ -2459,6 +2687,7 @@
 
         // Core initializer
         window.onload = function() {
+            applyTheme(getTheme());
             loadState();
             seedLotsIfEmpty();
             

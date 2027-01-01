@@ -773,10 +773,10 @@
                             </div>
                         </div>
                         <div class="flex gap-2 pt-1 text-xs justify-end">
-                            <button onclick="uploadToGitee()" class="px-3.5 py-1.5 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-bold rounded-lg transition-all flex items-center gap-1 shadow-md">
+                            <button id="gitee-upload-btn" onclick="uploadToGitee()" class="px-3.5 py-1.5 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-bold rounded-lg transition-all flex items-center gap-1 shadow-md">
                                 <i class="fa-solid fa-cloud-arrow-up"></i> 备份到Gitee私有云
                             </button>
-                            <button onclick="downloadFromGitee()" class="px-3.5 py-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-200 rounded-lg font-bold transition-all flex items-center gap-1">
+                            <button id="gitee-download-btn" onclick="downloadFromGitee()" class="px-3.5 py-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-200 rounded-lg font-bold transition-all flex items-center gap-1">
                                 <i class="fa-solid fa-cloud-arrow-down"></i> 从Gitee拉取恢复
                             </button>
                         </div>
@@ -2611,6 +2611,23 @@
             }
         }
 
+        // 本地地址仅允许恢复，禁用备份按钮
+        function applyLocalBackupGuard() {
+            const upBtn = document.getElementById("gitee-upload-btn");
+            const statusEl = document.getElementById("gitee-status-msg");
+            const localBlocked = !!(window.UnifiedBackup && window.UnifiedBackup.isLocalEnvironment());
+            if (upBtn) {
+                upBtn.disabled = localBlocked;
+                upBtn.classList.toggle('opacity-40', localBlocked);
+                upBtn.classList.toggle('cursor-not-allowed', localBlocked);
+                upBtn.title = localBlocked ? '本地地址禁止备份，仅允许恢复' : '';
+            }
+            if (localBlocked && statusEl) {
+                statusEl.className = "text-amber-400";
+                statusEl.innerText = "本地地址仅允许从 Gitee 总仓库恢复，备份已禁用";
+            }
+        }
+
         // Credentials Saving
         function saveSyncCredentials() {
             state.giteeToken = document.getElementById("gitee-token").value.trim();
@@ -2634,6 +2651,13 @@
             const user = document.getElementById("gitee-user").value.trim();
             const repo = document.getElementById("gitee-repo").value.trim();
             const statusEl = document.getElementById("gitee-status-msg");
+
+            if (window.UnifiedBackup && window.UnifiedBackup.isLocalEnvironment()) {
+                statusEl.className = "text-amber-400";
+                statusEl.innerText = "本地地址禁止备份，仅允许从 Gitee 总仓库恢复";
+                showToast("本地地址禁止备份到 Gitee 总仓库，仅允许恢复", "warning");
+                return;
+            }
 
             if (!token || !user || !repo) {
                 showToast("请填写完整的 Gitee 令牌、用户名和私有仓库！", "warning");
@@ -2747,6 +2771,7 @@
             switchAssetTab(state.activeAssetTab || "stock");
             calculateDividends();
             fetchStockPrices();
+            applyLocalBackupGuard();
             
             // Motto auto saving debounce
             let typingTimer;

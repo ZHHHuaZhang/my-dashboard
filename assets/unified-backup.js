@@ -33,6 +33,38 @@
     var APP_ID = 'my-dashboard';
     var SCHEMA_VERSION = 1;
     var GITEE_API = 'https://gitee.com/api/v5';
+    var ONLINE_URL = 'https://zhhhuazhang.github.io/my-dashboard/';
+
+    /**
+     * 是否为本地测试地址（file://、localhost、127.0.0.1、局域网私有 IP、*.local 等）。
+     * 本地地址只允许从总仓库恢复，禁止备份/创建仓库，避免本地测试数据覆盖线上真实数据。
+     */
+    function isLocalEnvironment() {
+        try {
+            var loc = null;
+            try { loc = global.location; } catch (e) { }
+            if (!loc && typeof location !== 'undefined') loc = location;
+            if (!loc) return true;
+            var protocol = String(loc.protocol || '').toLowerCase();
+            if (protocol === 'file:' || protocol === 'blob:' || protocol === 'data:') return true;
+            var host = String(loc.hostname || '').toLowerCase();
+            if (!host) return true;
+            if (host === 'localhost' || /^127\./.test(host) || host === '::1' || host === '[::1]' ||
+                host === '0.0.0.0' || host === 'host.docker.internal') return true;
+            if (host.slice(-10) === '.localhost' || host.slice(-6) === '.local') return true;
+            if (/^10\./.test(host) || /^192\.168\./.test(host) || /^169\.254\./.test(host)) return true;
+            if (/^172\.(1[6-9]|2\d|3[0-1])\./.test(host)) return true;
+            return false;
+        } catch (e) {
+            return true;
+        }
+    }
+    function backupBlockedError() {
+        return new Error('本地地址禁止备份到 Gitee 总仓库（仅允许从总仓库恢复）。请使用线上地址 ' + ONLINE_URL + ' 进行备份。');
+    }
+    function assertBackupAllowed() {
+        if (isLocalEnvironment()) throw backupBlockedError();
+    }
 
     var CONSOLES = {
         investment: { key: 'investment', label: '智投精算看板', file: 'investment.json', module: 'portfolio' },
@@ -380,6 +412,7 @@
     }
 
     async function ensureRepo(cfg) {
+        assertBackupAllowed();
         cfg = normalizeConfig(cfg || getConfig());
         assertConfig(cfg);
         var res;
@@ -437,6 +470,7 @@
     }
 
     async function pushConsole(key, cfg, dataOverride) {
+        assertBackupAllowed();
         var def = CONSOLES[key];
         if (!def) throw new Error('未知控制台：' + key);
         cfg = normalizeConfig(cfg || getConfig());
@@ -471,6 +505,7 @@
     }
 
     async function backupAll(cfg) {
+        assertBackupAllowed();
         cfg = normalizeConfig(cfg || getConfig());
         assertConfig(cfg);
         var results = [], skipped = [], errors = [];
@@ -508,6 +543,9 @@
         APP_ID: APP_ID,
         SCHEMA_VERSION: SCHEMA_VERSION,
         DEFAULT_REPO: DEFAULT_REPO,
+        ONLINE_URL: ONLINE_URL,
+        isLocalEnvironment: isLocalEnvironment,
+        isBackupAllowed: function () { return !isLocalEnvironment(); },
         consoles: CONSOLES,
         order: ORDER.slice(),
         consoleList: function () {

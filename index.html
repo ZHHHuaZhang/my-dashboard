@@ -565,8 +565,8 @@
                 </div>
                 <div class="flex flex-wrap gap-2">
                     <button class="ub-btn" onclick="saveBackupConfig(true)">保存配置</button>
-                    <button class="ub-btn ub-btn-sky" onclick="createUnifiedRepo()">创建/检查总仓库</button>
-                    <button class="ub-btn ub-btn-primary" onclick="backupAllConsoles()">备份全部到总仓库</button>
+                    <button id="ub-create-repo-btn" class="ub-btn ub-btn-sky" onclick="createUnifiedRepo()">创建/检查总仓库</button>
+                    <button id="ub-backup-all-btn" class="ub-btn ub-btn-primary" onclick="backupAllConsoles()">备份全部到总仓库</button>
                     <button class="ub-btn" onclick="restoreAllConsoles()">从总仓库恢复全部</button>
                 </div>
                 <div id="ub-status" class="ub-status ub-status-info hidden"></div>
@@ -727,6 +727,13 @@
         // ===================== 统一数据备份中心 =====================
         let backupBusy = false;
 
+        function isBackupBlockedLocally() {
+            return !!(window.UnifiedBackup && UnifiedBackup.isLocalEnvironment());
+        }
+        function localBackupBlockedMessage() {
+            return '当前为本地地址，仅允许从总仓库恢复；创建仓库与备份已禁用，避免本地测试数据覆盖线上真实数据。请使用线上地址 ' + UnifiedBackup.ONLINE_URL + ' 进行备份。';
+        }
+
         function openBackupCenter() {
             if (!window.UnifiedBackup) { alert('统一备份脚本未加载'); return; }
             const modal = document.getElementById('backup-center-modal');
@@ -736,7 +743,16 @@
             document.getElementById('ub-repo').value = cfg.repo || UnifiedBackup.DEFAULT_REPO;
             modal.classList.remove('hidden');
             modal.classList.add('flex');
-            hideBackupStatus();
+            const localBlocked = UnifiedBackup.isLocalEnvironment();
+            const createBtn = document.getElementById('ub-create-repo-btn');
+            const backupAllBtn = document.getElementById('ub-backup-all-btn');
+            if (createBtn) createBtn.disabled = localBlocked;
+            if (backupAllBtn) backupAllBtn.disabled = localBlocked;
+            if (localBlocked) {
+                setBackupStatus(localBackupBlockedMessage(), 'warning');
+            } else {
+                hideBackupStatus();
+            }
             renderBackupConsoleList();
         }
 
@@ -781,6 +797,7 @@
         function renderBackupConsoleList() {
             const container = document.getElementById('ub-console-list');
             const meta = UnifiedBackup.getMeta();
+            const localBlocked = UnifiedBackup.isLocalEnvironment();
             container.innerHTML = UnifiedBackup.consoleList().map(function (c) {
                 const hasLocal = c.key !== 'compass' && UnifiedBackup.hasLocalData(c.key);
                 const lastUpload = meta.lastUpload && meta.lastUpload[c.key] ? formatBackupTime(meta.lastUpload[c.key]) : '未备份';
@@ -788,13 +805,14 @@
                 const metaText = c.note
                     ? c.note + ' · 仅生成占位 JSON'
                     : (hasLocal ? '本机已有数据' : '本机暂无数据') + ' · 上次备份：' + lastUpload + (lastRestore ? ' · 上次恢复：' + lastRestore : '');
+                const backupDisabled = backupBusy || localBlocked;
                 return '<div class="ub-row">' +
                     '<div class="ub-row-main">' +
                         '<div class="ub-row-title">' + c.label + '<span class="ub-row-file">' + c.file + '</span></div>' +
                         '<div class="ub-row-meta">' + metaText + '</div>' +
                     '</div>' +
                     '<div class="ub-row-actions">' +
-                        '<button class="ub-btn ub-btn-sm" onclick="backupOneConsole(\'' + c.key + '\')"' + (backupBusy ? ' disabled' : '') + '>备份</button>' +
+                        '<button class="ub-btn ub-btn-sm" onclick="backupOneConsole(\'' + c.key + '\')"' + (backupDisabled ? ' disabled title="本地地址禁止备份，仅允许恢复"' : '') + '>备份</button>' +
                         '<button class="ub-btn ub-btn-sm ub-btn-sky" onclick="restoreOneConsole(\'' + c.key + '\')"' + (backupBusy ? ' disabled' : '') + '>恢复</button>' +
                     '</div>' +
                 '</div>';
@@ -813,6 +831,7 @@
             try { await fn(); } finally { backupBusy = false; renderBackupConsoleList(); }
         }
         async function createUnifiedRepo() {
+            if (isBackupBlockedLocally()) { setBackupStatus(localBackupBlockedMessage(), 'warning'); return; }
             const cfg = saveBackupConfig(false);
             if (!cfg.token || !cfg.user || !cfg.repo) { setBackupStatus('请填写完整的 Gitee 令牌、用户名和总仓库名', 'warning'); return; }
             await runBackupAction(async function () {
@@ -826,6 +845,7 @@
             });
         }
         async function backupAllConsoles() {
+            if (isBackupBlockedLocally()) { setBackupStatus(localBackupBlockedMessage(), 'warning'); return; }
             const cfg = saveBackupConfig(false);
             if (!cfg.token || !cfg.user || !cfg.repo) { setBackupStatus('请填写完整的 Gitee 令牌、用户名和总仓库名', 'warning'); return; }
             await runBackupAction(async function () {
@@ -849,6 +869,7 @@
             });
         }
         async function backupOneConsole(key) {
+            if (isBackupBlockedLocally()) { setBackupStatus(localBackupBlockedMessage(), 'warning'); return; }
             const cfg = saveBackupConfig(false);
             if (!cfg.token || !cfg.user || !cfg.repo) { setBackupStatus('请填写完整的 Gitee 令牌、用户名和总仓库名', 'warning'); return; }
             const label = UnifiedBackup.consoles[key] ? UnifiedBackup.consoles[key].label : key;

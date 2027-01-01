@@ -2263,6 +2263,10 @@
         document.getElementById('gitee-repo').value = giteeConfig.repo;
         document.getElementById('gitee-status').classList.add('hidden');
         document.getElementById('gitee-modal').classList.remove('hidden');
+        setGiteeButtons(false);
+        if (window.UnifiedBackup && window.UnifiedBackup.isLocalEnvironment()) {
+            setGiteeStatus('本地地址仅允许从云端恢复，备份已禁用', 'warning');
+        }
     }
 
     function closeGiteeSyncModal() {
@@ -2282,8 +2286,12 @@
     }
 
     function setGiteeButtons(disabled) {
-        document.getElementById('gitee-upload-btn').disabled = disabled;
-        document.getElementById('gitee-download-btn').disabled = disabled;
+        var localBlocked = !!(window.UnifiedBackup && window.UnifiedBackup.isLocalEnvironment());
+        var up = document.getElementById('gitee-upload-btn');
+        var down = document.getElementById('gitee-download-btn');
+        up.disabled = disabled || localBlocked;
+        up.title = localBlocked ? '本地地址禁止备份，仅允许恢复' : '';
+        down.disabled = disabled;
     }
 
     async function getGiteeFileInfo(token, user, repo, path) {
@@ -2298,6 +2306,10 @@
         const user = document.getElementById('gitee-user').value.trim();
         const repo = document.getElementById('gitee-repo').value.trim();
         if (!token || !user || !repo) { setGiteeStatus('请填写完整的 Gitee 配置信息！', 'warning'); return; }
+        if (window.UnifiedBackup && window.UnifiedBackup.isLocalEnvironment()) {
+            setGiteeStatus('本地地址禁止备份到 Gitee 总仓库，仅允许恢复；请使用线上地址操作', 'warning');
+            return;
+        }
         giteeConfig = { token, user, repo };
         if (window.UnifiedBackup) window.UnifiedBackup.saveConfig(giteeConfig);
         saveData();

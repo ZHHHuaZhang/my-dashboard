@@ -975,6 +975,9 @@
                     <i :class="giteeStatusIcon" class="w-4 h-4 inline mr-1"></i>
                     {{ giteeStatus }}
                 </div>
+                <div v-if="localBackupBlocked" class="text-xs p-3 rounded-xl bg-amber-50 text-amber-700 border border-amber-100">
+                    当前为本地地址，仅允许从云端恢复，备份到 Gitee 已禁用；请使用线上地址操作。
+                </div>
             </div>
 
             <div class="px-6 py-4 bg-slate-50 border-t border-slate-100 flex justify-between items-center space-x-3">
@@ -986,7 +989,7 @@
                         <i data-lucide="download" class="w-4 h-4 inline mr-1"></i>
                         从云端恢复
                     </button>
-                    <button @click="uploadToGitee" :disabled="giteeSyncing" class="px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-xs font-semibold shadow-md shadow-orange-100 disabled:opacity-50">
+                    <button @click="uploadToGitee" :disabled="giteeSyncing || localBackupBlocked" :title="localBackupBlocked ? '本地地址禁止备份，仅允许恢复' : ''" class="px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-xs font-semibold shadow-md shadow-orange-100 disabled:opacity-50">
                         <i data-lucide="upload" class="w-4 h-4 inline mr-1"></i>
                         {{ giteeSyncing ? '同步中...' : '备份到云端' }}
                     </button>
@@ -1046,6 +1049,7 @@ createApp({
             user: '',
             repo: 'my-dashboard-data'
         });
+        const localBackupBlocked = computed(() => !!(window.UnifiedBackup && window.UnifiedBackup.isLocalEnvironment()));
 
         // Form state
         const editingItem = ref({});
@@ -2252,6 +2256,10 @@ ${JSON.stringify(items.value.map(i => ({
         };
 
         const uploadToGitee = async () => {
+            if (window.UnifiedBackup && window.UnifiedBackup.isLocalEnvironment()) {
+                setGiteeStatus('本地地址禁止备份到 Gitee 总仓库，仅允许恢复；请使用线上地址操作', 'warning');
+                return;
+            }
             const { token, user, repo } = giteeConfig.value;
             if (!token || !user || !repo) {
                 setGiteeStatus('请填写完整的Gitee配置信息！', 'warning');
@@ -2519,6 +2527,7 @@ ${JSON.stringify(items.value.map(i => ({
             giteeStatusClass,
             giteeStatusIcon,
             giteeConfig,
+            localBackupBlocked,
             openGiteeSyncModal,
             uploadToGitee,
             downloadFromGitee

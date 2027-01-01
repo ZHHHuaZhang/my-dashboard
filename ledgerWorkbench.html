@@ -12,6 +12,7 @@
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
     <script src="assets/cloudbase-sdk.js"></script>
     <script src="assets/cloudbase-sync.js"></script>
+    <script src="assets/unified-backup.js"></script>
     <script>
         setTimeout(function() {
             if (typeof Tesseract === 'undefined') {
@@ -993,6 +994,9 @@
             const giteeRaw = localStorage.getItem(STORAGE_KEY_GITEE);
             if (giteeRaw) {
                 try { giteeConfig = { ...giteeConfig, ...JSON.parse(giteeRaw) }; } catch (e) {}
+            }
+            if (window.UnifiedBackup) {
+                giteeConfig = { ...giteeConfig, ...window.UnifiedBackup.getConfig() };
             }
         } catch (e) { console.error(e); }
     }
@@ -2295,36 +2299,18 @@
         const repo = document.getElementById('gitee-repo').value.trim();
         if (!token || !user || !repo) { setGiteeStatus('请填写完整的 Gitee 配置信息！', 'warning'); return; }
         giteeConfig = { token, user, repo };
+        if (window.UnifiedBackup) window.UnifiedBackup.saveConfig(giteeConfig);
         saveData();
         // 上传前先同步一次云端最新，避免用本地旧数据盖掉云端已有备份
         try { if (window.CloudSync) await window.CloudSync.sync('ledger'); } catch (e) { }
         setGiteeButtons(true);
         setGiteeStatus('正在同步备份到 Gitee 云端...', 'info');
         try {
-            const path = 'ledger_workbench_data.json';
-            const payload = Object.assign({ transactions, categories, accounts, monthlyBudget },
-                window.CloudSync ? window.CloudSync.backupStamp('ledger') : {});
-            const contentStr = JSON.stringify(payload, null, 2);
-            const base64Content = btoa(encodeURIComponent(contentStr).replace(/%([0-9A-F]{2})/g, (m, p1) => String.fromCharCode('0x' + p1)));
-            const fileInfo = await getGiteeFileInfo(token, user, repo, path);
-            const bodyData = {
-                access_token: token,
-                content: base64Content,
-                message: 'Backup ledger workbench data',
-                sha: fileInfo?.sha
-            };
-            const response = await fetch(`https://gitee.com/api/v5/repos/${user}/${repo}/contents/${path}`, {
-                method: fileInfo && fileInfo.sha ? 'PUT' : 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(bodyData)
-            });
-            if (response.ok) setGiteeStatus('备份成功！', 'success');
-            else {
-                const err = await response.json();
-                setGiteeStatus('备份失败：' + (err.message || '请求异常'), 'error');
-            }
+            await window.UnifiedBackup.pushConsole('ledger', giteeConfig, { transactions, categories, accounts, monthlyBudget });
+            setGiteeStatus('备份成功！', 'success');
         } catch (error) {
-            setGiteeStatus('连接 Gitee 失败', 'error');
+            console.error('Gitee 上传失败:', error);
+            setGiteeStatus('备份失败：' + (error && error.message ? error.message : '连接 Gitee 失败'), 'error');
         } finally { setGiteeButtons(false); }
     }
 
@@ -2333,44 +2319,41 @@
         const user = document.getElementById('gitee-user').value.trim();
         const repo = document.getElementById('gitee-repo').value.trim();
         if (!token || !user || !repo) { setGiteeStatus('请填写完整的 Gitee 配置信息！', 'warning'); return; }
-        if (!confirm('从云端恢复将覆盖当前所有数据，确定继续吗？')) return;
+        if (!confirm('从云端恢复将合并当前记账数据（交易按 id 合并，分类/账户/预算以云端为准），确定继续吗？')) return;
         giteeConfig = { token, user, repo };
+        if (window.UnifiedBackup) window.UnifiedBackup.saveConfig(giteeConfig);
         saveData();
         setGiteeButtons(true);
         setGiteeStatus('正在从 Gitee 恢复数据...', 'info');
         try {
-            const fileInfo = await getGiteeFileInfo(token, user, repo, 'ledger_workbench_data.json');
-            if (fileInfo && fileInfo.content) {
-                const rawBin = atob(fileInfo.content);
-                const decodedStr = decodeURIComponent(Array.prototype.map.call(rawBin, c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)).join(''));
-                const cloudData = JSON.parse(decodedStr);
-                if (cloudData.transactions && Array.isArray(cloudData.transactions)) {
-                    // 合并恢复：本地独有的记录保留，避免"恢复即丢数据"
-                    transactions = (window.CloudSync && window.CloudSync.mergeExternal)
-                        ? window.CloudSync.mergeExternal('ledger', cloudData.transactions)
-                        : cloudData.transactions;
-                    // 重置增量位点，下次同步做全量重拉，与云端重新对齐
-                    if (window.CloudSync) window.CloudSync.resetSince('ledger');
-                    if (cloudData.categories) categories = { ...DEFAULT_CATEGORIES, ...cloudData.categories };
-                    if (cloudData.accounts) accounts = cloudData.accounts;
-                    if (typeof cloudData.monthlyBudget === 'number' && cloudData.monthlyBudget >= 0) {
-                        monthlyBudget = cloudData.monthlyBudget;
-                        saveMonthlyBudget();
-                    }
-                    saveData();
-                    populateCategoryLists();
-                    populateAccountsList();
-                    updateCategoryDropdowns();
-                    renderAll();
-                    setGiteeStatus('数据恢复成功！', 'success');
-                } else {
-                    setGiteeStatus('云端数据格式异常', 'error');
+            const fetched = await window.UnifiedBackup.fetchConsole('ledger', giteeConfig);
+            const cloudData = fetched.data;
+            if (cloudData.transactions && Array.isArray(cloudData.transactions)) {
+                // 合并恢复：本地独有的记录保留，避免"恢复即丢数据"
+                transactions = (window.CloudSync && window.CloudSync.mergeExternal)
+                    ? window.CloudSync.mergeExternal('ledger', cloudData.transactions)
+                    : cloudData.transactions;
+                // 重置增量位点，下次同步做全量重拉，与云端重新对齐
+                if (window.CloudSync) window.CloudSync.resetSince('ledger');
+                if (cloudData.categories) categories = { ...DEFAULT_CATEGORIES, ...cloudData.categories };
+                if (cloudData.accounts) accounts = cloudData.accounts;
+                if (typeof cloudData.monthlyBudget === 'number' && cloudData.monthlyBudget >= 0) {
+                    monthlyBudget = cloudData.monthlyBudget;
+                    saveMonthlyBudget();
                 }
+                saveData();
+                populateCategoryLists();
+                populateAccountsList();
+                updateCategoryDropdowns();
+                renderAll();
+                setGiteeStatus('数据恢复成功！', 'success');
             } else {
-                setGiteeStatus('云端未找到同步文件', 'warning');
+                setGiteeStatus('云端数据格式异常', 'error');
             }
         } catch (error) {
-            setGiteeStatus('获取数据失败', 'error');
+            console.error('Gitee 下载失败:', error);
+            const msg = error && error.message ? error.message : '获取数据失败';
+            setGiteeStatus(msg, /未找到/.test(msg) ? 'warning' : 'error');
         } finally { setGiteeButtons(false); }
     }
 

@@ -11,6 +11,7 @@
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="assets/cloudbase-sdk.js"></script>
 <script src="assets/cloudbase-sync.js"></script>
+    <script src="assets/unified-backup.js"></script>
 <style>
   * { -webkit-tap-highlight-color: transparent; }
   html, body { overscroll-behavior: none; }
@@ -478,6 +479,9 @@ function loadData() {
     const giteeRaw = localStorage.getItem(STORAGE_KEY_GITEE);
     if (giteeRaw) giteeConfig = Object.assign({}, giteeConfig, JSON.parse(giteeRaw));
   } catch(e) { /* 配置损坏时保留默认值 */ }
+  if (window.UnifiedBackup) {
+    giteeConfig = Object.assign({}, giteeConfig, window.UnifiedBackup.getConfig());
+  }
 }
 
 function saveData() {
@@ -1112,6 +1116,7 @@ async function uploadToGitee() {
     return;
   }
   giteeConfig = cfg;
+  if (window.UnifiedBackup) window.UnifiedBackup.saveConfig(cfg);
   saveData();
 
   // 上传前先同步一次云端最新，避免用本地旧数据盖掉云端已有备份
@@ -1120,41 +1125,14 @@ async function uploadToGitee() {
   setGiteeButtons(true);
   setGiteeStatus('正在同步备份到 Gitee 云端...', 'info');
   try {
-    // 备份文件带上版本与时间戳，便于跨版本兼容与回滚时判断新旧
-    const contentStr = JSON.stringify(
-      Object.assign({ items: items },
-        window.CloudSync ? window.CloudSync.backupStamp('items') : {}),
-      null, 2);
-    const base64Content = btoa(encodeURIComponent(contentStr).replace(/%([0-9A-F]{2})/g, function(m, p1) {
-      return String.fromCharCode('0x' + p1);
-    }));
-
-    const fileInfo = await getGiteeFileInfo(cfg.token, cfg.user, cfg.repo, GITEE_FILE_PATH);
-    const bodyData = {
-      access_token: cfg.token,
-      content: base64Content,
-      message: 'Backup item management data',
-      sha: fileInfo ? fileInfo.sha : undefined
-    };
-
-    const response = await fetch('https://gitee.com/api/v5/repos/' + cfg.user + '/' + cfg.repo + '/contents/' + GITEE_FILE_PATH, {
-      method: fileInfo && fileInfo.sha ? 'PUT' : 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(bodyData)
-    });
-
-    if (response.ok) {
-      const now = new Date();
-      const timeStr = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
-      setGiteeStatus('备份成功（' + timeStr + '）', 'success');
-      showToast('已备份 ' + items.length + ' 条记录到云端', 'success');
-    } else {
-      const err = await response.json();
-      setGiteeStatus('备份失败：' + (err.message || '请求异常'), 'error');
-    }
+    await window.UnifiedBackup.pushConsole('items', cfg, { items: items });
+    const now = new Date();
+    const timeStr = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+    setGiteeStatus('备份成功（' + timeStr + '）', 'success');
+    showToast('已备份 ' + items.length + ' 条记录到总仓库 items.json', 'success');
   } catch(error) {
     console.error('Gitee 上传失败:', error);
-    setGiteeStatus('连接 Gitee 失败，请检查网络和配置', 'error');
+    setGiteeStatus('备份失败：' + (error && error.message ? error.message : '连接 Gitee 失败'), 'error');
   } finally {
     setGiteeButtons(false);
   }
@@ -1166,43 +1144,37 @@ async function downloadFromGitee() {
     setGiteeStatus('请填写完整的 Gitee 配置信息！', 'warning');
     return;
   }
-  if (!confirm('从云端恢复将覆盖当前所有物品数据，确定继续吗？')) return;
+  if (!confirm('从云端恢复将合并当前物品数据（不会删除本机独有记录），确定继续吗？')) return;
 
   giteeConfig = cfg;
+  if (window.UnifiedBackup) window.UnifiedBackup.saveConfig(cfg);
   saveData();
 
   setGiteeButtons(true);
   setGiteeStatus('正在从 Gitee 恢复数据...', 'info');
   try {
-    const fileInfo = await getGiteeFileInfo(cfg.token, cfg.user, cfg.repo, GITEE_FILE_PATH);
-    if (fileInfo && fileInfo.content) {
-      const rawBin = atob(fileInfo.content);
-      const decodedStr = decodeURIComponent(Array.prototype.map.call(rawBin, function(c) {
-        return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
-      }).join(''));
-      const cloudData = JSON.parse(decodedStr);
+    const fetched = await window.UnifiedBackup.fetchConsole('items', cfg);
+    const cloudData = fetched.data;
 
-      if (cloudData.items && Array.isArray(cloudData.items)) {
-        // 合并恢复：本地独有的记录保留，避免"恢复即丢数据"
-        items = (window.CloudSync && window.CloudSync.mergeExternal)
-          ? window.CloudSync.mergeExternal('items', cloudData.items)
-          : cloudData.items;
-        // 重置增量位点，下次同步做全量重拉，与云端重新对齐
-        if (window.CloudSync) window.CloudSync.resetSince('items');
-        saveData();
-        renderCategoryOptions();
-        refreshAll();
-        setGiteeStatus('数据恢复成功！', 'success');
-        showToast('已合并云端备份，当前共 ' + items.length + ' 条记录', 'success');
-      } else {
-        setGiteeStatus('云端数据格式异常', 'error');
-      }
+    if (cloudData.items && Array.isArray(cloudData.items)) {
+      // 合并恢复：本地独有的记录保留，避免"恢复即丢数据"
+      items = (window.CloudSync && window.CloudSync.mergeExternal)
+        ? window.CloudSync.mergeExternal('items', cloudData.items)
+        : cloudData.items;
+      // 重置增量位点，下次同步做全量重拉，与云端重新对齐
+      if (window.CloudSync) window.CloudSync.resetSince('items');
+      saveData();
+      renderCategoryOptions();
+      refreshAll();
+      setGiteeStatus('数据恢复成功！', 'success');
+      showToast('已合并云端备份，当前共 ' + items.length + ' 条记录', 'success');
     } else {
-      setGiteeStatus('云端未找到同步文件', 'warning');
+      setGiteeStatus('云端数据格式异常', 'error');
     }
   } catch(error) {
     console.error('Gitee 下载失败:', error);
-    setGiteeStatus('获取数据失败，请检查网络和配置', 'error');
+    const msg = error && error.message ? error.message : '获取数据失败，请检查网络和配置';
+    setGiteeStatus(msg, /未找到/.test(msg) ? 'warning' : 'error');
   } finally {
     setGiteeButtons(false);
   }

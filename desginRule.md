@@ -60,7 +60,7 @@ git push  →  .github/workflows/deploy.yml
 ```
 index.html  dividend.html  investmentManagement.html  itemManagement.html
 ledgerWorkbench.html  personalFinancesDashboard.html  sunlightCompass.html
-assets/cloudbase-sdk.js  assets/cloudbase-sync.js
+assets/cloudbase-sdk.js  assets/cloudbase-sync.js  assets/unified-backup.js
 ```
 
 登记位置有两处，需同步修改：

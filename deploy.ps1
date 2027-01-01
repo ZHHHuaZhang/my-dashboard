@@ -21,7 +21,7 @@ $Pages = @(
     'personalFinancesDashboard.html',
     'sunlightCompass.html'
 )
-$Scripts = @('assets/cloudbase-sdk.js', 'assets/cloudbase-sync.js')
+$Scripts = @('assets/cloudbase-sdk.js', 'assets/cloudbase-sync.js', 'assets/unified-backup.js')
 
 # 未设置 API Key 时不报错，沿用本机已有的 tcb 登录态（tcb login 浏览器登录过即可）
 

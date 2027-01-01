@@ -43,7 +43,7 @@ jobs:
             cp "$f" dist/
           done
 
-          for f in assets/cloudbase-sdk.js assets/cloudbase-sync.js; do
+          for f in assets/cloudbase-sdk.js assets/cloudbase-sync.js assets/unified-backup.js; do
             [ -f "$f" ] || { echo "::error::缺少脚本文件 $f"; exit 1; }
             cp "$f" dist/assets/
           done

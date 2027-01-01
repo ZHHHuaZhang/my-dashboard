@@ -14,6 +14,7 @@
     <script src="https://unpkg.com/lucide@latest"></script>
     <script src="assets/cloudbase-sdk.js"></script>
     <script src="assets/cloudbase-sync.js"></script>
+    <script src="assets/unified-backup.js"></script>
     <!-- Font Inter -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
@@ -1043,7 +1044,7 @@ createApp({
         const giteeConfig = ref({
             token: '',
             user: '',
-            repo: 'my-portfolio-data'
+            repo: 'my-dashboard-data'
         });
 
         // Form state
@@ -1964,6 +1965,9 @@ ${JSON.stringify(items.value.map(i => ({
                     console.error('Failed to load Gitee config:', e);
                 }
             }
+            if (window.UnifiedBackup) {
+                giteeConfig.value = { ...giteeConfig.value, ...window.UnifiedBackup.getConfig() };
+            }
             const raw = localStorage.getItem('portfolio_items_v2');
             if (raw) {
                 try {
@@ -2255,46 +2259,22 @@ ${JSON.stringify(items.value.map(i => ({
             }
 
             giteeSyncing.value = true;
+            if (window.UnifiedBackup) window.UnifiedBackup.saveConfig(giteeConfig.value);
             // 上传前先同步一次云端最新，避免用本地旧数据盖掉云端已有备份
             try { if (window.CloudSync) await window.CloudSync.sync('portfolio'); } catch (e) { }
             setGiteeStatus('正在同步备份到Gitee云端...', 'info');
 
             try {
-                const path = 'portfolio_data.json';
                 // 上传前先保存（自动注入派生字段）
                 saveToStorage();
-                const contentStr = JSON.stringify(items.value, null, 2);
-                const base64Content = btoa(encodeURIComponent(contentStr).replace(/%([0-9A-F]{2})/g, (match, p1) => String.fromCharCode('0x' + p1)));
-
-                const fileInfo = await getGiteeFileInfo(token, user, repo, path);
-                const method = fileInfo && fileInfo.sha ? 'PUT' : 'POST';
-
-                const bodyData = {
-                    access_token: token,
-                    content: base64Content,
-                    message: "Backup portfolio data from Investment Management Dashboard",
-                    sha: fileInfo?.sha
-                };
-
-                const url = `https://gitee.com/api/v5/repos/${user}/${repo}/contents/${path}`;
-                const response = await fetch(url, {
-                    method: method,
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(bodyData)
-                });
-
-                if (response.ok) {
-                    const now = new Date();
-                    const timeStr = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
-                    setGiteeStatus(`备份成功 (${timeStr})`, 'success');
-                    saveToStorage();
-                } else {
-                    const err = await response.json();
-                    setGiteeStatus('备份失败: ' + (err.message || '请求异常'), 'error');
-                }
+                await window.UnifiedBackup.pushConsole('investment', giteeConfig.value, { items: items.value });
+                const now = new Date();
+                const timeStr = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+                setGiteeStatus(`备份成功 (${timeStr})`, 'success');
+                saveToStorage();
             } catch (error) {
                 console.error('Gitee上传失败:', error);
-                setGiteeStatus('连接Gitee失败，请检查网络和配置', 'error');
+                setGiteeStatus('备份失败: ' + (error && error.message ? error.message : '连接Gitee失败，请检查网络和配置'), 'error');
             } finally {
                 giteeSyncing.value = false;
             }
@@ -2308,34 +2288,29 @@ ${JSON.stringify(items.value.map(i => ({
             }
 
             giteeSyncing.value = true;
+            if (window.UnifiedBackup) window.UnifiedBackup.saveConfig(giteeConfig.value);
             setGiteeStatus('正在从Gitee恢复数据...', 'info');
 
             try {
-                const fileInfo = await getGiteeFileInfo(token, user, repo, 'portfolio_data.json');
-                if (fileInfo && fileInfo.content) {
-                    const rawBin = atob(fileInfo.content);
-                    const decodedStr = decodeURIComponent(Array.prototype.map.call(rawBin, c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)).join(''));
-                    
-                    const cloudData = JSON.parse(decodedStr);
-                    if (Array.isArray(cloudData)) {
-                        // 合并恢复：本地独有的记录保留，避免"恢复即丢数据"
-                        items.value = (window.CloudSync && window.CloudSync.mergeExternal)
-                            ? window.CloudSync.mergeExternal('portfolio', cloudData)
-                            : cloudData;
-                        // 重置增量位点，下次同步做全量重拉，与云端重新对齐
-                        if (window.CloudSync) window.CloudSync.resetSince('portfolio');
-                        saveToStorage();
-                        updateCharts();
-                        setGiteeStatus('数据恢复成功！', 'success');
-                    } else {
-                        setGiteeStatus('云端数据格式异常', 'error');
-                    }
+                const fetched = await window.UnifiedBackup.fetchConsole('investment', giteeConfig.value);
+                const cloudData = fetched.data && fetched.data.items;
+                if (Array.isArray(cloudData)) {
+                    // 合并恢复：本地独有的记录保留，避免"恢复即丢数据"
+                    items.value = (window.CloudSync && window.CloudSync.mergeExternal)
+                        ? window.CloudSync.mergeExternal('portfolio', cloudData)
+                        : cloudData;
+                    // 重置增量位点，下次同步做全量重拉，与云端重新对齐
+                    if (window.CloudSync) window.CloudSync.resetSince('portfolio');
+                    saveToStorage();
+                    updateCharts();
+                    setGiteeStatus('数据恢复成功！', 'success');
                 } else {
-                    setGiteeStatus('云端未找到同步文件', 'warning');
+                    setGiteeStatus('云端数据格式异常', 'error');
                 }
             } catch (error) {
                 console.error('Gitee下载失败:', error);
-                setGiteeStatus('获取数据失败，请检查配置', 'error');
+                const msg = error && error.message ? error.message : '获取数据失败，请检查配置';
+                setGiteeStatus(msg, /未找到/.test(msg) ? 'warning' : 'error');
             } finally {
                 giteeSyncing.value = false;
             }

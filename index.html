@@ -317,6 +317,63 @@
             overflow-x: hidden;
         }
 
+        /* 统一数据备份中心 */
+        .ub-input {
+            width: 100%;
+            background: rgba(3, 7, 18, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 8px 10px;
+            font-size: 12px;
+            color: #e2e8f0;
+            outline: none;
+        }
+        .ub-input:focus { border-color: #38bdf8; }
+        .ub-btn {
+            font-size: 12px;
+            font-weight: 600;
+            padding: 8px 12px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            background: rgba(255, 255, 255, 0.04);
+            color: #cbd5e1;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .ub-btn:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
+        .ub-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+        .ub-btn-primary {
+            background: linear-gradient(135deg, #10b981, #047857);
+            border-color: transparent;
+            color: #fff;
+        }
+        .ub-btn-primary:hover { background: linear-gradient(135deg, #34d399, #059669); color: #fff; }
+        .ub-btn-sky {
+            background: rgba(14, 165, 233, 0.15);
+            border-color: rgba(14, 165, 233, 0.35);
+            color: #7dd3fc;
+        }
+        .ub-btn-sky:hover { background: rgba(14, 165, 233, 0.25); color: #bae6fd; }
+        .ub-btn-sm { padding: 4px 10px; font-size: 11px; border-radius: 8px; }
+        .ub-status { font-size: 12px; padding: 10px 12px; border-radius: 10px; line-height: 1.5; }
+        .ub-status-success { background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); color: #6ee7b7; }
+        .ub-status-error { background: rgba(244, 63, 94, 0.1); border: 1px solid rgba(244, 63, 94, 0.3); color: #fda4af; }
+        .ub-status-warning { background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.3); color: #fcd34d; }
+        .ub-status-info { background: rgba(14, 165, 233, 0.1); border: 1px solid rgba(14, 165, 233, 0.3); color: #7dd3fc; }
+        .ub-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            flex-wrap: wrap;
+        }
+        .ub-row + .ub-row { border-top: 1px solid rgba(255, 255, 255, 0.06); }
+        .ub-row-main { flex: 1; min-width: 180px; }
+        .ub-row-title { font-size: 12px; font-weight: 600; color: #e2e8f0; }
+        .ub-row-file { font-size: 10px; color: #64748b; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; margin-left: 6px; }
+        .ub-row-meta { font-size: 10px; color: #64748b; margin-top: 3px; }
+        .ub-row-actions { display: flex; gap: 6px; }
+
         /* Desktop only: visible on desktop */
         @media (min-width: 769px) {
             .mobile-only { display: none !important; }
@@ -459,6 +516,9 @@
                         <div class="theme-dot"></div>
                         <span class="text-xs text-slate-300">在线</span>
                     </div>
+                    <div class="action-btn" title="数据备份中心" onclick="openBackupCenter()">
+                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                    </div>
                     <div class="action-btn" title="刷新页面" onclick="refreshFrame()">
                         <i class="fa-solid fa-rotate-right"></i>
                     </div>
@@ -480,6 +540,45 @@
 
     <!-- Mobile overlay -->
     <div class="mobile-overlay" id="mobileOverlay" onclick="toggleMobileSidebar()"></div>
+
+    <!-- 统一数据备份中心 -->
+    <div id="backup-center-modal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/60 p-4" style="backdrop-filter: blur(6px);">
+        <div class="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl border border-white/10 bg-slate-900 shadow-2xl">
+            <div class="flex items-center justify-between px-5 py-4 border-b border-white/10 sticky top-0 bg-slate-900 z-10">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-cloud-arrow-up text-emerald-400"></i>
+                    <h3 class="text-sm font-bold text-white">数据备份中心</h3>
+                    <span class="text-[10px] text-slate-500">Gitee 统一总仓库</span>
+                </div>
+                <button onclick="closeBackupCenter()" class="text-slate-400 hover:text-white w-8 h-8 rounded-lg hover:bg-white/5">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="p-5 space-y-4">
+                <p class="text-xs text-slate-400 leading-relaxed">
+                    所有控制台共用同一个 Gitee 私有仓库，每个控制台分别保存为独立 JSON 文件：investment.json、dividend.json、finance.json、ledger.json、items.json、compass.json。
+                </p>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <input id="ub-token" type="password" class="ub-input" placeholder="Gitee 个人令牌">
+                    <input id="ub-user" type="text" class="ub-input" placeholder="Gitee 用户名">
+                    <input id="ub-repo" type="text" class="ub-input" placeholder="总仓库名（默认 my-dashboard-data）">
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button class="ub-btn" onclick="saveBackupConfig(true)">保存配置</button>
+                    <button class="ub-btn ub-btn-sky" onclick="createUnifiedRepo()">创建/检查总仓库</button>
+                    <button class="ub-btn ub-btn-primary" onclick="backupAllConsoles()">备份全部到总仓库</button>
+                    <button class="ub-btn" onclick="restoreAllConsoles()">从总仓库恢复全部</button>
+                </div>
+                <div id="ub-status" class="ub-status ub-status-info hidden"></div>
+                <div class="border border-white/10 rounded-xl overflow-hidden bg-slate-950/30">
+                    <div id="ub-console-list"></div>
+                </div>
+                <p class="text-[10px] text-slate-500 leading-relaxed">
+                    提示：首次使用请先填写令牌、用户名和总仓库名，点击「创建/检查总仓库」；随后可一键备份全部。令牌只保存在本机浏览器，不会写入任何备份文件。恢复时列表类数据按 id 合并（不删除本机独有记录），整包状态类（股息、记账分类/预算）以云端为准。
+                </p>
+            </div>
+        </div>
+    </div>
 
     <!-- Home View (shown when "首页概览" is clicked) -->
     <template id="home-template">
@@ -527,6 +626,7 @@
         </div>
     </template>
 
+    <script src="assets/unified-backup.js"></script>
     <script>
         let sidebarCollapsed = false;
 
@@ -622,6 +722,182 @@
                     window.parent.postMessage({ type: 'navigate', page: page }, '*');
                 }
             `;
+        }
+
+        // ===================== 统一数据备份中心 =====================
+        let backupBusy = false;
+
+        function openBackupCenter() {
+            if (!window.UnifiedBackup) { alert('统一备份脚本未加载'); return; }
+            const modal = document.getElementById('backup-center-modal');
+            const cfg = UnifiedBackup.getConfig();
+            document.getElementById('ub-token').value = cfg.token || '';
+            document.getElementById('ub-user').value = cfg.user || '';
+            document.getElementById('ub-repo').value = cfg.repo || UnifiedBackup.DEFAULT_REPO;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            hideBackupStatus();
+            renderBackupConsoleList();
+        }
+
+        function closeBackupCenter() {
+            const modal = document.getElementById('backup-center-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function readBackupForm() {
+            return {
+                token: document.getElementById('ub-token').value.trim(),
+                user: document.getElementById('ub-user').value.trim(),
+                repo: document.getElementById('ub-repo').value.trim() || UnifiedBackup.DEFAULT_REPO
+            };
+        }
+
+        function saveBackupConfig(showMessage) {
+            const cfg = UnifiedBackup.saveConfig(readBackupForm());
+            if (showMessage) setBackupStatus('配置已保存到本机：总仓库 ' + cfg.user + '/' + cfg.repo, 'success');
+            return cfg;
+        }
+
+        function setBackupStatus(message, type) {
+            const el = document.getElementById('ub-status');
+            el.className = 'ub-status ub-status-' + (type || 'info');
+            el.textContent = message;
+            el.classList.remove('hidden');
+        }
+        function hideBackupStatus() {
+            const el = document.getElementById('ub-status');
+            el.classList.add('hidden');
+        }
+        function formatBackupTime(iso) {
+            if (!iso) return '';
+            try {
+                const d = new Date(iso);
+                if (isNaN(d.getTime())) return String(iso);
+                return d.toLocaleString('zh-CN', { hour12: false });
+            } catch (e) { return String(iso); }
+        }
+        function renderBackupConsoleList() {
+            const container = document.getElementById('ub-console-list');
+            const meta = UnifiedBackup.getMeta();
+            container.innerHTML = UnifiedBackup.consoleList().map(function (c) {
+                const hasLocal = c.key !== 'compass' && UnifiedBackup.hasLocalData(c.key);
+                const lastUpload = meta.lastUpload && meta.lastUpload[c.key] ? formatBackupTime(meta.lastUpload[c.key]) : '未备份';
+                const lastRestore = meta.lastRestore && meta.lastRestore[c.key] ? formatBackupTime(meta.lastRestore[c.key]) : '';
+                const metaText = c.note
+                    ? c.note + ' · 仅生成占位 JSON'
+                    : (hasLocal ? '本机已有数据' : '本机暂无数据') + ' · 上次备份：' + lastUpload + (lastRestore ? ' · 上次恢复：' + lastRestore : '');
+                return '<div class="ub-row">' +
+                    '<div class="ub-row-main">' +
+                        '<div class="ub-row-title">' + c.label + '<span class="ub-row-file">' + c.file + '</span></div>' +
+                        '<div class="ub-row-meta">' + metaText + '</div>' +
+                    '</div>' +
+                    '<div class="ub-row-actions">' +
+                        '<button class="ub-btn ub-btn-sm" onclick="backupOneConsole(\'' + c.key + '\')"' + (backupBusy ? ' disabled' : '') + '>备份</button>' +
+                        '<button class="ub-btn ub-btn-sm ub-btn-sky" onclick="restoreOneConsole(\'' + c.key + '\')"' + (backupBusy ? ' disabled' : '') + '>恢复</button>' +
+                    '</div>' +
+                '</div>';
+            }).join('');
+        }
+        function refreshAfterRestore() {
+            const frame = document.getElementById('content-frame');
+            if (frame && frame.src && !frame.src.startsWith('blob:')) {
+                try { refreshFrame(); } catch (e) { }
+            }
+        }
+        async function runBackupAction(fn) {
+            if (backupBusy) return;
+            backupBusy = true;
+            renderBackupConsoleList();
+            try { await fn(); } finally { backupBusy = false; renderBackupConsoleList(); }
+        }
+        async function createUnifiedRepo() {
+            const cfg = saveBackupConfig(false);
+            if (!cfg.token || !cfg.user || !cfg.repo) { setBackupStatus('请填写完整的 Gitee 令牌、用户名和总仓库名', 'warning'); return; }
+            await runBackupAction(async function () {
+                try {
+                    setBackupStatus('正在检查/创建总仓库 ' + cfg.user + '/' + cfg.repo + ' ...', 'info');
+                    const res = await UnifiedBackup.ensureRepo(cfg);
+                    setBackupStatus(res.created ? '已创建私有总仓库 ' + cfg.user + '/' + cfg.repo + '，可以开始备份了。' : '总仓库 ' + cfg.user + '/' + cfg.repo + ' 已存在，可以开始备份。', 'success');
+                } catch (e) {
+                    setBackupStatus('创建/检查失败：' + (e && e.message ? e.message : e), 'error');
+                }
+            });
+        }
+        async function backupAllConsoles() {
+            const cfg = saveBackupConfig(false);
+            if (!cfg.token || !cfg.user || !cfg.repo) { setBackupStatus('请填写完整的 Gitee 令牌、用户名和总仓库名', 'warning'); return; }
+            await runBackupAction(async function () {
+                try {
+                    setBackupStatus('正在检查总仓库并备份全部控制台...', 'info');
+                    await UnifiedBackup.ensureRepo(cfg);
+                    const res = await UnifiedBackup.backupAll(cfg);
+                    let msg = '备份完成：成功 ' + res.results.length + ' 个';
+                    if (res.skipped.length) {
+                        msg += '；跳过 ' + res.skipped.length + ' 个（本机暂无数据：' + res.skipped.map(function (k) { return UnifiedBackup.consoles[k].label; }).join('、') + '，请先打开对应控制台同步一次云端数据）';
+                    }
+                    if (res.errors.length) {
+                        msg += '；失败 ' + res.errors.length + ' 个：' + res.errors.map(function (e) { return UnifiedBackup.consoles[e.consoleKey].label + '（' + e.message + '）'; }).join('；');
+                        setBackupStatus(msg, 'warning');
+                    } else {
+                        setBackupStatus(msg, res.skipped.length ? 'warning' : 'success');
+                    }
+                } catch (e) {
+                    setBackupStatus('备份失败：' + (e && e.message ? e.message : e), 'error');
+                }
+            });
+        }
+        async function backupOneConsole(key) {
+            const cfg = saveBackupConfig(false);
+            if (!cfg.token || !cfg.user || !cfg.repo) { setBackupStatus('请填写完整的 Gitee 令牌、用户名和总仓库名', 'warning'); return; }
+            const label = UnifiedBackup.consoles[key] ? UnifiedBackup.consoles[key].label : key;
+            await runBackupAction(async function () {
+                try {
+                    setBackupStatus('正在备份「' + label + '」...', 'info');
+                    const r = await UnifiedBackup.pushConsole(key, cfg);
+                    setBackupStatus('「' + label + '」已备份到 ' + r.file + '（' + formatBackupTime(r.exportedAt) + '）', 'success');
+                } catch (e) {
+                    setBackupStatus('「' + label + '」备份失败：' + (e && e.message ? e.message : e), 'error');
+                }
+            });
+        }
+        async function restoreAllConsoles() {
+            const cfg = saveBackupConfig(false);
+            if (!cfg.token || !cfg.user || !cfg.repo) { setBackupStatus('请填写完整的 Gitee 令牌、用户名和总仓库名', 'warning'); return; }
+            if (!confirm('从总仓库恢复全部控制台数据？\n\n列表类数据（投资、资金、物品、记账交易）按 id 合并，不删除本机独有记录；股息状态、记账分类/账户/预算以云端文件为准。\n若云端缺少某些文件会跳过并提示。')) return;
+            await runBackupAction(async function () {
+                try {
+                    setBackupStatus('正在从总仓库恢复全部控制台...', 'info');
+                    const res = await UnifiedBackup.restoreAll(cfg, { merge: true });
+                    let msg = '恢复完成：成功 ' + res.results.length + ' 个';
+                    if (res.errors.length) {
+                        msg += '；失败/缺失 ' + res.errors.length + ' 个：' + res.errors.map(function (e) { return UnifiedBackup.consoles[e.consoleKey].label + '（' + e.message + '）'; }).join('；');
+                        setBackupStatus(msg, 'warning');
+                    } else {
+                        setBackupStatus(msg, 'success');
+                    }
+                    refreshAfterRestore();
+                } catch (e) {
+                    setBackupStatus('恢复失败：' + (e && e.message ? e.message : e), 'error');
+                }
+            });
+        }
+        async function restoreOneConsole(key) {
+            const cfg = saveBackupConfig(false);
+            if (!cfg.token || !cfg.user || !cfg.repo) { setBackupStatus('请填写完整的 Gitee 令牌、用户名和总仓库名', 'warning'); return; }
+            const label = UnifiedBackup.consoles[key] ? UnifiedBackup.consoles[key].label : key;
+            if (!confirm('从总仓库恢复「' + label + '」？\n列表类数据按 id 合并，整包状态类以云端文件为准。')) return;
+            await runBackupAction(async function () {
+                try {
+                    setBackupStatus('正在恢复「' + label + '」...', 'info');
+                    const r = await UnifiedBackup.restoreConsole(key, cfg, { merge: true });
+                    setBackupStatus('「' + label + '」恢复成功（' + r.file + (r.exportedAt ? '，备份时间 ' + formatBackupTime(r.exportedAt) : '') + '，新增 ' + r.added + ' 条）', 'success');
+                    refreshAfterRestore();
+                } catch (e) {
+                    setBackupStatus('「' + label + '」恢复失败：' + (e && e.message ? e.message : e), 'error');
+                }
+            });
         }
 
         // Listen for messages from home iframe

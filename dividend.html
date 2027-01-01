@@ -12,6 +12,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="assets/cloudbase-sdk.js"></script>
     <script src="assets/cloudbase-sync.js"></script>
+    <script src="assets/unified-backup.js"></script>
     
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
@@ -2614,7 +2615,10 @@
         function saveSyncCredentials() {
             state.giteeToken = document.getElementById("gitee-token").value.trim();
             state.giteeUser = document.getElementById("gitee-user").value.trim();
-            state.giteeRepo = document.getElementById("gitee-repo").value.trim() || "my-dividend-data";
+            state.giteeRepo = document.getElementById("gitee-repo").value.trim() || "my-dashboard-data";
+            if (window.UnifiedBackup) {
+                window.UnifiedBackup.saveConfig({ token: state.giteeToken, user: state.giteeUser, repo: state.giteeRepo });
+            }
             saveStateToLocal();
         }
 
@@ -2637,57 +2641,28 @@
             }
 
             state.giteeToken = token;
+            state.giteeUser = user;
+            state.giteeRepo = repo;
+            if (window.UnifiedBackup) window.UnifiedBackup.saveConfig({ token, user, repo });
             saveStateToLocal();
 
             statusEl.className = "text-sky-400";
             statusEl.innerText = "正在同步备份到 Gitee 云端...";
 
-            const path = "dividend_freedom_data.json";
-            const payload = { ...state };
-            payload.giteeToken = ""; // Strip token from safe payload
-
-            const contentStr = JSON.stringify(payload, null, 2);
-            // Safe Unicode conversion for Base64 standard
-            const base64Content = btoa(encodeURIComponent(contentStr).replace(/%([0-9A-F]{2})/g, (match, p1) => String.fromCharCode('0x' + p1)));
-
             try {
-                const fileInfo = await getGiteeFileInfo(token, user, repo, path);
-                
-                let bodyData = {
-                    access_token: token,
-                    content: base64Content,
-                    message: "Backup dividend dashboard from Unified Multi-Asset Panel"
-                };
-                
-                let method = "POST";
-                if (fileInfo && fileInfo.sha) {
-                    method = "PUT";
-                    bodyData.sha = fileInfo.sha;
-                }
-
-                const url = `https://gitee.com/api/v5/repos/${user}/${repo}/contents/${path}`;
-                const response = await fetch(url, {
-                    method: method,
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(bodyData)
-                });
-
-                if (response.ok) {
-                    statusEl.className = "text-emerald-400";
-                    const now = new Date();
-                    statusEl.innerText = `云端同步备份完成 (${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')})`;
-                    showToast("🎉 Gitee 国内高速备份成功！", "success");
-                } else {
-                    const err = await response.json();
-                    statusEl.className = "text-rose-400";
-                    statusEl.innerText = "备份失败: " + (err.message || "请求异常");
-                    showToast("备份错误，请检查私有仓库是否存在！", "warning");
-                }
+                // 上传前先同步一次云端最新，避免用本地旧数据盖掉云端已有备份
+                try { if (window.CloudSync) await window.CloudSync.sync('dividend'); } catch (e) { }
+                await window.UnifiedBackup.pushConsole('dividend', { token, user, repo }, state);
+                statusEl.className = "text-emerald-400";
+                const now = new Date();
+                statusEl.innerText = `云端同步备份完成 (${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')})`;
+                showToast("🎉 Gitee 国内高速备份成功！", "success");
             } catch (e) {
                 console.error("Gitee 云端上传异常:", e);
                 statusEl.className = "text-rose-400";
-                statusEl.innerText = "云上传请求超时，请核对凭据";
-                showToast("连接 Gitee 失败，请确认国内节点网络", "warning");
+                const msg = e && e.message ? e.message : "连接 Gitee 失败，请确认国内节点网络";
+                statusEl.innerText = "备份失败: " + msg;
+                showToast("备份失败：" + msg, "warning");
             }
         }
 
@@ -2706,40 +2681,37 @@
             statusEl.innerText = "正在从 Gitee 提取历史备份...";
 
             try {
-                const fileInfo = await getGiteeFileInfo(token, user, repo, "dividend_freedom_data.json");
-                if (fileInfo && fileInfo.content) {
-                    const rawBin = atob(fileInfo.content);
-                    const decodedStr = decodeURIComponent(Array.prototype.map.call(rawBin, c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)).join(''));
-                    
-                    const cloudState = JSON.parse(decodedStr);
-                    if (cloudState) {
-                        state = {
-                            ...state,
-                            ...cloudState,
-                            giteeToken: token,
-                            giteeUser: user,
-                            giteeRepo: repo
-                        };
+                if (window.UnifiedBackup) window.UnifiedBackup.saveConfig({ token, user, repo });
+                const fetched = await window.UnifiedBackup.fetchConsole('dividend', { token, user, repo });
+                const cloudState = fetched.data;
+                if (cloudState && typeof cloudState === 'object') {
+                    state = {
+                        ...state,
+                        ...cloudState,
+                        giteeToken: token,
+                        giteeUser: user,
+                        giteeRepo: repo
+                    };
 
-                        document.getElementById("daily-cost").value = state.dailyCost || 100;
-                        document.getElementById("user-motto").value = state.resolution || "";
+                    document.getElementById("daily-cost").value = state.dailyCost || 100;
+                    document.getElementById("user-motto").value = state.resolution || "";
 
-                        switchAssetTab(state.activeAssetTab || "stock");
-                        calculateDividends();
-                        fetchStockPrices();
+                    switchAssetTab(state.activeAssetTab || "stock");
+                    calculateDividends();
+                    fetchStockPrices();
 
-                        statusEl.className = "text-emerald-400";
-                        statusEl.innerText = "📥 云端提取覆盖激活成功！";
-                        showToast("云端多兵种资产还原成功，数据已刷新！", "success");
-                    }
+                    statusEl.className = "text-emerald-400";
+                    statusEl.innerText = "📥 云端提取覆盖激活成功！";
+                    showToast("云端多兵种资产还原成功，数据已刷新！", "success");
                 } else {
                     statusEl.className = "text-rose-400";
-                    statusEl.innerText = "云端未发现特定同步文件";
+                    statusEl.innerText = "云端数据格式异常";
                 }
             } catch (e) {
                 console.error("Gitee 云提取异常:", e);
+                const msg = e && e.message ? e.message : "获取失败，请确保私有仓库及Token正常";
                 statusEl.className = "text-rose-400";
-                statusEl.innerText = "获取失败，请确保私有仓库及Token正常";
+                statusEl.innerText = msg;
             }
         }
 
@@ -2748,6 +2720,12 @@
             applyTheme(getTheme());
             loadState();
             seedLotsIfEmpty();
+            if (window.UnifiedBackup) {
+                const sharedCfg = window.UnifiedBackup.getConfig();
+                if (sharedCfg.token) state.giteeToken = sharedCfg.token;
+                if (sharedCfg.user) state.giteeUser = sharedCfg.user;
+                if (sharedCfg.repo) state.giteeRepo = sharedCfg.repo;
+            }
             
             if (state.resolution) {
                 document.getElementById("user-motto").value = state.resolution;

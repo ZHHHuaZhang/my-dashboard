@@ -274,6 +274,8 @@
                             </span>
                             <h2 id="total-annual-dividend" class="text-xl sm:text-2xl md:text-3xl font-extrabold text-emerald-400 mt-1">¥0.00</h2>
                             <span id="monthly-average" class="text-[11px] text-slate-500">月均折合: ¥0.00</span>
+                            <span id="overall-yield" class="text-[11px] text-slate-500 block mt-0.5">综合年化: -</span>
+                            <span id="overall-market-value" class="text-[11px] text-slate-500 block mt-0.5">当前总市值: ¥0.00</span>
                         </div>
                         <div>
                             <span class="text-xs text-slate-400 flex items-center gap-1.5">
@@ -288,14 +290,17 @@
                         <div class="border-r border-slate-800/40">
                             <span class="text-[10px] text-slate-500 block">股票分红</span>
                             <span id="header-stock-dividend" class="font-bold text-sky-400">¥0.00</span>
+                            <span class="text-[9px] text-slate-500 block mt-0.5">持仓 <span id="header-stock-value">¥0.00</span> · 年化 <span id="header-stock-yield">-</span></span>
                         </div>
                         <div class="border-r border-slate-800/40">
                             <span class="text-[10px] text-slate-500 block">基金分红</span>
                             <span id="header-fund-dividend" class="font-bold text-indigo-400">¥0.00</span>
+                            <span class="text-[9px] text-slate-500 block mt-0.5">持仓 <span id="header-fund-value">¥0.00</span> · 年化 <span id="header-fund-yield">-</span></span>
                         </div>
                         <div>
                             <span class="text-[10px] text-slate-500 block">货基收益</span>
                             <span id="header-mm-dividend" class="font-bold text-emerald-400">¥0.00</span>
+                            <span class="text-[9px] text-slate-500 block mt-0.5">持仓 <span id="header-mm-value">¥0.00</span> · 年化 <span id="header-mm-yield">-</span></span>
                         </div>
                     </div>
                 </div>
@@ -1979,10 +1984,23 @@
             document.getElementById("gap-to-target").innerText = "¥" + remainingGap.toLocaleString('zh-CN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
             document.getElementById("total-investment-cost").innerText = "¥" + totalAssetsValue.toLocaleString('zh-CN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
             
+            // Holding amounts by category
+            document.getElementById("header-stock-value").innerText = "¥" + totalStockValue.toLocaleString('zh-CN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            document.getElementById("header-fund-value").innerText = "¥" + totalFundValue.toLocaleString('zh-CN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            document.getElementById("header-mm-value").innerText = "¥" + mmTotalPrincipal.toLocaleString('zh-CN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+
             // Subcategory metrics
             document.getElementById("header-stock-dividend").innerText = "¥" + totalStockDividend.toLocaleString('zh-CN', {maximumFractionDigits: 0});
             document.getElementById("header-fund-dividend").innerText = "¥" + totalFundDividend.toLocaleString('zh-CN', {maximumFractionDigits: 0});
             document.getElementById("header-mm-dividend").innerText = "¥" + totalMMDividend.toLocaleString('zh-CN', {maximumFractionDigits: 0});
+
+            // Annualized dividend yield by category and overall
+            const fmtYield = (dividend, principal) => principal > 0 ? (dividend / principal * 100).toFixed(2) + "%" : "-";
+            document.getElementById("header-stock-yield").innerText = fmtYield(totalStockDividend, totalStockValue);
+            document.getElementById("header-fund-yield").innerText = fmtYield(totalFundDividend, totalFundValue);
+            document.getElementById("header-mm-yield").innerText = fmtYield(totalMMDividend, mmTotalPrincipal);
+            document.getElementById("overall-yield").innerText = "综合年化: " + fmtYield(totalAnnualDividend, totalAssetsValue);
+            document.getElementById("overall-market-value").innerText = "当前总市值: ¥" + totalAssetsValue.toLocaleString('zh-CN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
 
             // Update core passive income metrics
             const fmtMoney = v => "¥" + Number(v || 0).toLocaleString('zh-CN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
